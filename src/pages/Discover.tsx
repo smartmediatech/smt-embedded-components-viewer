@@ -15,10 +15,14 @@ export const Discover = () => {
   // Discover links to the challenges, rewards, marketplace and collection pages.
   const onListNavigation = useCallback(
     (feature: string, focus?: string) => {
-      if (feature === "challenges" || feature === "rewards" || feature === "collection") {
+      if (feature === "challenges" || feature === "rewards") {
         navigate(`/${feature}`);
       } else if (feature === "marketplace") {
         navigate(focus ? `/marketplace?focusItem=${encodeURIComponent(focus)}` : "/marketplace");
+      } else if (feature === "collection") {
+        // Carry the focus through: "Open ticket" names a specific ticket, and
+        // dropping it lands the shopper on the grid they started from.
+        navigate(focus ? `/collection?focusTicket=${encodeURIComponent(focus)}` : "/collection");
       }
     },
     [navigate],
