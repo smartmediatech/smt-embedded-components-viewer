@@ -10,6 +10,7 @@ import { Rewards } from "./pages/Rewards";
 import { Giveaways } from "./pages/Giveaways";
 import { Marketplace } from "./pages/Marketplace";
 import { Collection } from "./pages/Collection";
+import { Profile } from "./pages/Profile";
 import { Map } from "./pages/Map";
 import { forgetDeepLinkAfterLogin, peekDeepLinkAfterLogin } from "./deepLink/deepLink";
 
@@ -51,6 +52,7 @@ function App() {
               <Route path="/challenges" element={<Challenges />} />
               <Route path="/marketplace" element={<Marketplace />} />
               <Route path="/collection" element={<Collection />} />
+              <Route path="/profile" element={<Profile />} />
               {/* key: switching maps starts fresh, without the other map's open dialog */}
               <Route path="/map" element={<Map key="legacy" />} />
               <Route path="/map-new" element={<Map key="new" variant="new" />} />
