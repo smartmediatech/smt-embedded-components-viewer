@@ -1,43 +1,34 @@
 import { test, expect } from "./fixtures";
 
 /**
- * The component nav: its order and labels. "Earn" is the product's name for
- * challenges; the route and the component keep "challenges".
+ * The component nav: its order and labels, on the desktop sidebar and on the
+ * mobile tab bar. Both are built from COMPONENT_TABS, which lists only the
+ * pages of the Eagles Ticket Club design: Discover, Collection, Marketplace.
+ * Only one of the two is shown at a time, and getByRole skips the hidden one.
  */
-test("nav lists Discover, Earn, Rewards, Giveaways, Map, Map (new)", async ({ page }) => {
-  await page.goto("#/discover");
-  const nav = page.getByRole("navigation", { name: "Components" });
-  await expect(nav.getByRole("link")).toHaveText(["Discover", "Earn", "Rewards", "Giveaways", "Map", "Map (new)"]);
-});
+const SECTIONS = ["Discover", "Collection", "Marketplace"];
 
-test("Earn opens the challenges component and shows as the current page", async ({ page }) => {
-  await page.goto("#/discover");
-  await page.getByRole("link", { name: "Earn" }).click();
-  await expect(page).toHaveURL(/#\/challenges$/);
-  await expect(page.getByRole("link", { name: "Earn" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("button", { name: "Earn settings" })).toBeVisible();
-});
+for (const layout of [
+  { name: "sidebar", viewport: { width: 1280, height: 800 } },
+  { name: "mobile tab bar", viewport: { width: 390, height: 844 } },
+]) {
+  test.describe(layout.name, () => {
+    test.use({ viewport: layout.viewport });
 
-/**
- * Page navigation is links, not tabs (Voice Control: "click Rewards"), and
- * aria-current="page" marks exactly the page that is showing.
- */
-test("aria-current follows the active page as links switch pages", async ({ page }) => {
-  await page.goto("#/discover");
-  const nav = page.getByRole("navigation", { name: "Components" });
-  await expect(page.getByRole("tab")).toHaveCount(0);
-  await expect(nav.getByRole("link", { name: "Rewards" })).toHaveAttribute("href", "#/rewards");
+    test(`lists ${SECTIONS.join(", ")}`, async ({ page }) => {
+      await page.goto("#/discover");
+      await expect(page.getByRole("navigation").getByRole("button")).toHaveText(SECTIONS);
+    });
 
-  const current = nav.locator('[aria-current="page"]');
-  await expect(current).toHaveText(["Discover"]);
+    test("Marketplace opens its page and shows as the current one", async ({ page }) => {
+      await page.goto("#/discover");
+      const nav = page.getByRole("navigation");
+      await expect(nav.getByRole("button", { name: "Discover" })).toHaveAttribute("aria-current", "page");
 
-  await nav.getByRole("link", { name: "Rewards" }).click();
-  await expect(page).toHaveURL(/#\/rewards$/);
-  await expect(current).toHaveText(["Rewards"]);
-  await expect(nav.getByRole("link", { name: "Discover" })).not.toHaveAttribute("aria-current");
-
-  await nav.getByRole("link", { name: "Giveaways" }).click();
-  await expect(page).toHaveURL(/#\/giveaways$/);
-  await expect(current).toHaveText(["Giveaways"]);
-  await expect(page.getByRole("button", { name: "Giveaways settings" })).toBeVisible();
-});
+      await nav.getByRole("button", { name: "Marketplace" }).click();
+      await expect(page).toHaveURL(/#\/marketplace$/);
+      await expect(nav.getByRole("button", { name: "Marketplace" })).toHaveAttribute("aria-current", "page");
+      await expect(nav.getByRole("button", { name: "Discover" })).not.toHaveAttribute("aria-current");
+    });
+  });
+}
