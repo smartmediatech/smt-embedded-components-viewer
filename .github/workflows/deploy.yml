@@ -83,14 +83,15 @@ jobs:
           aws-region: us-east-1
 
       # Hashed bundles first (cached forever), then the unhashed files (no-cache), so nobody gets an
-      # index.html pointing at a bundle that isn't there yet. --delete removes the previous build;
+      # index.html pointing at a bundle that isn't there yet. No --delete: the old index.html (still
+      # live until replaced, and in open tabs after that) lazy-loads chunks of the previous build.
       # config.json is excluded, so it's neither uploaded nor deleted. smt-base-bridge.min.js is
       # copied from public/ without a hash, so it must not be marked immutable.
       - name: Upload to S3
         working-directory: app/dist
         run: |
           set -euo pipefail
-          aws s3 sync . "$DEST/" --delete --no-progress \
+          aws s3 sync . "$DEST/" --no-progress \
             --exclude config.json --exclude index.html --exclude version.json \
             --exclude 'smt-base-bridge.min.js*' \
             --cache-control "public,max-age=31536000,immutable"
@@ -103,9 +104,29 @@ jobs:
             echo "::warning::$DEST/config.json is missing: the viewer won't load until it's added"
           fi
 
+      # Old builds' files stay until they're PRUNE_DAYS old, so tabs opened before a deploy keep
+      # working. Only files not in this build are removed, and never config.json.
+      - name: Prune old builds
+        working-directory: app/dist
+        env:
+          PRUNE_DAYS: 7
+        run: |
+          set -euo pipefail
+          bucket="embedded-viewer-$TARGET_ENV"
+          cutoff=$(date -u -d "-$PRUNE_DAYS days" +%FT%TZ)
+          find . -type f | sed 's|^\./||' | sort > /tmp/current
+          aws s3api list-objects-v2 --bucket "$bucket" --prefix "$CLIENT/" --output json \
+            | jq -r --arg cutoff "$cutoff" --arg p "$CLIENT/" \
+                '.Contents // [] | .[] | select(.LastModified < $cutoff) | .Key | ltrimstr($p) | select(. != "")' \
+            | grep -vxF config.json | sort | comm -23 - /tmp/current > /tmp/stale || true
+          if [ ! -s /tmp/stale ]; then echo "nothing to prune"; exit 0; fi
+          while read -r f; do
+            aws s3 rm "$DEST/$f" --no-progress
+          done < /tmp/stale
+
       # Not needed for freshness (unhashed files are no-cache, bundles are hashed), so custom-domain
-      # distributions that serve the same folder (fanfair.live) are skipped. This only drops stale
-      # copies of removed files from the generic distribution (terraform-live web3/cloudfront_*evsmtwalletapp).
+      # distributions that serve the same folder (fanfair.live) are skipped. This only drops cached
+      # copies of pruned files from the generic distribution (terraform-live web3/cloudfront_*evsmtwalletapp).
       - name: Invalidate cloudfront
         run: |
           case "$TARGET_ENV" in

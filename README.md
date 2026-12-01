@@ -28,9 +28,10 @@ build from their branch, e.g. `eagles` for fanfair). The build goes to
 (live: `https://<client>.ev.smtwallet.app/`) and on the client's custom domain, if it has one
 (e.g. `fanfair.live`).
 
-- The upload uses `--delete`, so the previous build goes. Hashed bundles are cached for a year;
-  `index.html`, the bridge and `version.json` (client, ref, sha, run) are uploaded `no-cache`, so
-  every host picks up a deploy at once.
+- Hashed bundles are cached for a year; `index.html`, the bridge and `version.json` (client, ref,
+  sha, run) are uploaded `no-cache`, so every host picks up a deploy at once. Files from previous
+  builds are kept for 7 days (so tabs opened before a deploy can still load their chunks), then
+  pruned by a later deploy.
 - **`config.json` is never uploaded or deleted.** Each client folder needs one (shape:
   `public/config.example.json`), managed by hand in the bucket for now, with
   `--cache-control no-cache --content-type application/json`. The workflow warns if it's missing.
