@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { XIcon } from "@phosphor-icons/react";
 import { useA11yLabels } from "../i18n/a11yLabels";
+import { fitDimensions } from "./fitDimensions";
 
 interface ComponentModalProps {
   /** The dialog's accessible name, e.g. the title of the component it shows. */
@@ -9,34 +10,6 @@ interface ComponentModalProps {
   onClose: () => void;
   /** The component's BridgedIframe. */
   children: ReactNode;
-}
-
-/** Room above the box for the close button (h-9 at -top-12). */
-const CLOSE_BUTTON_SPACE = 48;
-
-/**
- * A 10:16 box that fits the window, with less margin on small screens. The
- * box is centred, so keeping CLOSE_BUTTON_SPACE above and below it keeps the
- * close button on screen in short windows.
- */
-function fitDimensions() {
-  const windowWidth = window.innerWidth;
-  const windowHeight = window.innerHeight;
-  const aspectRatio = 10 / 16;
-  const isMobile = windowWidth < 768;
-  const padding = isMobile ? 10 : 80;
-  const maxWidth = windowWidth - padding * 2;
-  const maxHeight = windowHeight - Math.max(padding, CLOSE_BUTTON_SPACE) * 2;
-
-  let width = maxWidth;
-  let height = width / aspectRatio;
-
-  if (height > maxHeight) {
-    height = maxHeight;
-    width = height * aspectRatio;
-  }
-
-  return { width, height };
 }
 
 /**
@@ -53,7 +26,7 @@ function fitDimensions() {
  */
 export const ComponentModal = ({ label, onClose, children }: ComponentModalProps) => {
   const { lang, labels } = useA11yLabels();
-  const [dimensions, setDimensions] = useState(fitDimensions);
+  const [dimensions, setDimensions] = useState(() => fitDimensions(window.innerWidth, window.innerHeight));
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -61,7 +34,7 @@ export const ComponentModal = ({ label, onClose, children }: ComponentModalProps
   }, [onClose]);
 
   useEffect(() => {
-    const onResize = () => setDimensions(fitDimensions());
+    const onResize = () => setDimensions(fitDimensions(window.innerWidth, window.innerHeight));
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
