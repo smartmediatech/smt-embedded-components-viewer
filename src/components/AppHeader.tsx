@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { GearIcon, XIcon, SunIcon, MoonIcon, UserCircleIcon, BracketsAngleIcon } from "@phosphor-icons/react";
 import { Popover } from "@base-ui/react/popover";
-import { Tabs } from "@base-ui/react/tabs";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Toggle } from "@base-ui/react/toggle";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useApp, type BootMode } from "../context/AppContext";
 import { LanguageSelect } from "./LanguageSelect";
@@ -258,38 +257,24 @@ export const AppHeader = () => {
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
             <div />
 
-            {activeComponentTab ? (
-              <Tabs.Root
-                value={activeComponentTab.path}
-                onValueChange={(value) => {
-                  if (value !== activeComponentTab.path) navigate(value as string);
-                }}
-              >
-                <Tabs.List className="flex flex-wrap items-center justify-center gap-1">
-                  {COMPONENT_TABS.map((tab) => (
-                    <Tabs.Tab
-                      key={tab.path}
-                      value={tab.path}
-                      className="px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer text-black/60 hover:text-black hover:bg-black/5 dark:text-white/70 dark:hover:text-white dark:hover:bg-white/10 data-[active]:bg-black data-[active]:text-white dark:data-[active]:bg-white dark:data-[active]:text-black"
+            {/* Page navigation: real links, so Voice Control ("click Rewards"),
+                link lists and middle-click work, and the current page is
+                announced via aria-current rather than tab selection. */}
+            <nav aria-label="Components">
+              <ul className="flex flex-wrap items-center justify-center gap-1">
+                {COMPONENT_TABS.map((tab) => (
+                  <li key={tab.path}>
+                    <Link
+                      to={tab.path}
+                      aria-current={activeComponentTab?.path === tab.path ? "page" : undefined}
+                      className="inline-block px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer text-black/60 hover:text-black hover:bg-black/5 dark:text-white/70 dark:hover:text-white dark:hover:bg-white/10 aria-[current=page]:bg-black aria-[current=page]:text-white dark:aria-[current=page]:bg-white dark:aria-[current=page]:text-black"
                     >
                       {tab.label}
-                    </Tabs.Tab>
-                  ))}
-                </Tabs.List>
-              </Tabs.Root>
-            ) : (
-              <div className="flex flex-wrap items-center justify-center gap-1">
-                {COMPONENT_TABS.map((tab) => (
-                  <button
-                    key={tab.path}
-                    className="px-4 py-1.5 rounded-full text-sm font-medium text-black/60 dark:text-white/70"
-                    tabIndex={-1}
-                  >
-                    {tab.label}
-                  </button>
+                    </Link>
+                  </li>
                 ))}
-              </div>
-            )}
+              </ul>
+            </nav>
 
             <div className="flex justify-end">
               {activeComponentTab && (
