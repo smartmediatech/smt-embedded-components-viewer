@@ -34,6 +34,7 @@ out of scope):
 | 2.4.11 | Makes the header `position: sticky` (as a publisher's site would), Tabs both ways through the iframe and fails if a focused element ends up entirely behind the header. |
 | reflow | No horizontal scroll on the host page or inside the iframe at 320 px (1.4.10) and at 640 px (1280 px at 200% zoom: Playwright has no browser zoom, so a narrower viewport stands in for it). |
 | modal | Opens a modal from the first card with Enter, runs axe with it open, and checks dialog semantics, focus moving in, focus staying in, Escape from inside the modal's iframe, and focus returning to the card. |
+| modal backdrop | (`modal.spec.ts`, Discover only) A click on the backdrop closes the modal; a press that starts inside the dialog and is released over the backdrop, or the other way round, does not. |
 
 ## Known findings
 
