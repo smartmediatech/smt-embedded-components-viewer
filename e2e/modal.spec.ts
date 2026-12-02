@@ -42,6 +42,24 @@ test.describe("modal backdrop", () => {
     await expect(modal).toBeVisible();
   });
 
+  test("a touch on the backdrop lifted over the dialog keeps it open", async ({ page }) => {
+    // Touch captures the pointer implicitly: pointerup and click both target
+    // the backdrop where the touch started, though the finger lifts over the
+    // dialog. Dispatched by hand, as Playwright's touchscreen only taps.
+    const modal = page.locator(MODAL);
+    const close = await modal.getByRole("button", { name: "Close", exact: true }).boundingBox();
+    const lift = { x: close!.x + close!.width / 2, y: close!.y + close!.height / 2 };
+    await page.evaluate(({ start, end }) => {
+      const backdrop = document.elementFromPoint(start.x, start.y)!;
+      const init = { bubbles: true, pointerType: "touch", isPrimary: true, pointerId: 7 };
+      backdrop.dispatchEvent(new PointerEvent("pointerdown", { ...init, clientX: start.x, clientY: start.y }));
+      backdrop.dispatchEvent(new PointerEvent("pointerup", { ...init, clientX: end.x, clientY: end.y }));
+      backdrop.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: end.x, clientY: end.y }));
+    }, { start: backdropPoint, end: lift });
+    await page.waitForTimeout(300);
+    await expect(modal).toBeVisible();
+  });
+
   test("a click on the backdrop closes it", async ({ page }) => {
     await page.mouse.click(backdropPoint.x, backdropPoint.y);
     await expect(page.locator(MODAL)).toBeHidden();

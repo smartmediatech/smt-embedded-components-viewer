@@ -123,7 +123,10 @@ export const ComponentModal = ({ label, onClose, children }: ComponentModalProps
         pressOnBackdrop.current = e.target === e.currentTarget;
       }}
       onPointerUp={(e) => {
-        if (e.target !== e.currentTarget) pressOnBackdrop.current = false;
+        // Not e.target: touch input captures the pointer implicitly, so a
+        // touch that starts on the backdrop reports its release there even
+        // when the finger lifts over the dialog. Look at what is under it.
+        if (document.elementFromPoint(e.clientX, e.clientY) !== e.currentTarget) pressOnBackdrop.current = false;
       }}
       onClick={(e) => {
         const close = pressOnBackdrop.current && e.target === e.currentTarget;
