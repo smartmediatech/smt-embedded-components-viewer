@@ -70,6 +70,13 @@ export const ComponentModal = ({ label, onClose, children }: ComponentModalProps
     };
   }, []);
 
+  // The backdrop closes the modal only when the press both starts and ends on
+  // it. A click's target is the nearest common ancestor of where the press
+  // started and ended, so a drag from inside the dialog (selecting text,
+  // moving a slider) released over the backdrop would otherwise read as a
+  // backdrop click.
+  const pressOnBackdrop = useRef(false);
+
   // Focus the component's iframe on open, and again when navigation inside the
   // modal (card → reward or wearable) replaces it. Runs after the effect above,
   // so the opener is captured before focus moves.
@@ -85,7 +92,20 @@ export const ComponentModal = ({ label, onClose, children }: ComponentModalProps
   return createPortal(
     <div
       className="fixed inset-0 bg-black/75 flex items-center justify-center z-50"
-      onClick={onClose}
+      onPointerDown={(e) => {
+        pressOnBackdrop.current = e.target === e.currentTarget;
+      }}
+      onPointerUp={(e) => {
+        // Not e.target: touch input captures the pointer implicitly, so a
+        // touch that starts on the backdrop reports its release there even
+        // when the finger lifts over the dialog. Look at what is under it.
+        if (document.elementFromPoint(e.clientX, e.clientY) !== e.currentTarget) pressOnBackdrop.current = false;
+      }}
+      onClick={(e) => {
+        const close = pressOnBackdrop.current && e.target === e.currentTarget;
+        pressOnBackdrop.current = false;
+        if (close) onClose();
+      }}
     >
       <div
         ref={dialogRef}
