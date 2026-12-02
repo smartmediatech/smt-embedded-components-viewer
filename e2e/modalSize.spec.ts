@@ -15,6 +15,11 @@ test.describe("fitDimensions", () => {
     expect(round(fitDimensions(1920, 1080))).toEqual({ width: 575, height: 920 });
   });
 
+  test("keeps the ratio box on narrow portrait phones, even under the reflow width", () => {
+    expect(round(fitDimensions(320, 640))).toEqual({ width: 300, height: 480 });
+    expect(round(fitDimensions(375, 600))).toEqual({ width: 315, height: 504 });
+  });
+
   test("uses the full width in short landscape windows", () => {
     expect(fitDimensions(844, 390)).toEqual({ width: 824, height: 294 });
     expect(fitDimensions(667, 375)).toEqual({ width: 647, height: 279 });
