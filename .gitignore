@@ -3,7 +3,6 @@ node_modules
 .yarn/install-state.gz
 npm-debug.log
 /dist/
-/public/config.json
 .cache
 src/credentials.js
 *.css.json

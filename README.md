@@ -32,11 +32,12 @@ build from their branch, e.g. `eagles` for fanfair). The build goes to
   sha, run) are uploaded `no-cache`, so every host picks up a deploy at once. Files from previous
   builds are kept for 7 days (so tabs opened before a deploy can still load their chunks), then
   pruned by a later deploy.
-- **`config.json` is never uploaded or deleted.** Each client folder needs one (shape:
-  `public/config.example.json`), managed by hand in the bucket for now, with
-  `--cache-control no-cache --content-type application/json`. The workflow warns if it's missing.
-- A new client on the generic host needs nothing but a deploy and a `config.json`. A custom domain
-  or a live client embedded on its own site needs infra changes (terraform-live `web3`).
+- **`config.json` comes from the ref.** The client's branch commits `public/config.json` (shape:
+  `public/config.example.json`); the deploy uploads it `no-cache` and fails if the ref has none.
+  Don't commit one on `main`.
+- A new client on the generic host needs nothing but a branch with its `config.json` and a
+  deploy. A custom domain or a live client embedded on its own site needs infra changes
+  (terraform-live `web3`).
 
 ## Prerequisites
 
@@ -127,8 +128,9 @@ id and the map theme all come from a runtime `public/config.json`:
 
 - `public/config.example.json` is committed as a **template containing
   placeholders**, not working values.
-- `public/config.json` is gitignored — create it from the example and put your own
-  values in it.
+- `public/config.json` holds the real values. Locally, create it from the example
+  and don't commit it on `main`; a client's branch commits its own, and that's
+  what gets deployed (see [Deploying](#deploying)).
 
 ```bash
 cp public/config.example.json public/config.json

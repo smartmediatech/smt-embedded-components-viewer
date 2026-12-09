@@ -4,8 +4,8 @@ name: deploy
 # https://<client>.<env>.ev.smtwallet.app (live: https://<client>.ev.smtwallet.app) and on the
 # client's custom domain, if any (e.g. fanfair.live). See "Deploying" in README.md.
 #
-# Like web-viewer, the deploy ships the build only: config.json in the client's folder is managed
-# separately and never touched here.
+# config.json comes from the ref itself: public/config.json, committed on the client's branch (e.g.
+# eagles), is built into dist/ and uploaded with everything else. A ref without one fails.
 
 on:
   workflow_dispatch:
@@ -68,8 +68,12 @@ jobs:
           yarn build
           test -f dist/index.html
           test -f dist/smt-base-bridge.min.js
-          # config.json lives in the bucket; never ship the template or a local one.
-          rm -f dist/config.json dist/config.example.json
+          test -f dist/config.json \
+            || { echo "::error::public/config.json isn't committed on '$REF'; the viewer needs it to start"; exit 1; }
+          jq empty dist/config.json \
+            || { echo "::error::public/config.json on '$REF' isn't valid JSON"; exit 1; }
+          # The loader only falls back to the placeholder template when config.json is missing.
+          rm -f dist/config.example.json
           jq -n --arg client "$CLIENT" --arg ref "$REF" --arg sha "$(git rev-parse HEAD)" \
             --arg run "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --arg at "$(date -u +%FT%TZ)" \
@@ -85,8 +89,8 @@ jobs:
       # Hashed bundles first (cached forever), then the unhashed files (no-cache), so nobody gets an
       # index.html pointing at a bundle that isn't there yet. No --delete: the old index.html (still
       # live until replaced, and in open tabs after that) lazy-loads chunks of the previous build.
-      # config.json is excluded, so it's neither uploaded nor deleted. smt-base-bridge.min.js is
-      # copied from public/ without a hash, so it must not be marked immutable.
+      # smt-base-bridge.min.js and config.json are copied from public/ without a hash, so they must
+      # not be marked immutable.
       - name: Upload to S3
         working-directory: app/dist
         run: |
@@ -98,14 +102,12 @@ jobs:
           for f in smt-base-bridge.min.js smt-base-bridge.min.js.map; do
             if [ -f "$f" ]; then aws s3 cp "$f" "$DEST/$f" --cache-control no-cache --no-progress; fi
           done
+          aws s3 cp config.json "$DEST/config.json" --cache-control no-cache --content-type application/json
           aws s3 cp index.html "$DEST/index.html" --cache-control no-cache --content-type "text/html; charset=utf-8"
           aws s3 cp version.json "$DEST/version.json" --cache-control no-cache --content-type application/json
-          if ! aws s3 ls "$DEST/config.json" >/dev/null; then
-            echo "::warning::$DEST/config.json is missing: the viewer won't load until it's added"
-          fi
 
       # Old builds' files stay until they're PRUNE_DAYS old, so tabs opened before a deploy keep
-      # working. Only files not in this build are removed, and never config.json.
+      # working. Only files not in this build are removed.
       - name: Prune old builds
         working-directory: app/dist
         env:
@@ -118,7 +120,7 @@ jobs:
           aws s3api list-objects-v2 --bucket "$bucket" --prefix "$CLIENT/" --output json \
             | jq -r --arg cutoff "$cutoff" --arg p "$CLIENT/" \
                 '.Contents // [] | .[] | select(.LastModified < $cutoff) | .Key | ltrimstr($p) | select(. != "")' \
-            | grep -vxF config.json | sort | comm -23 - /tmp/current > /tmp/stale || true
+            | sort | comm -23 - /tmp/current > /tmp/stale || true
           if [ ! -s /tmp/stale ]; then echo "nothing to prune"; exit 0; fi
           while read -r f; do
             aws s3 rm "$DEST/$f" --no-progress
