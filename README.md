@@ -320,11 +320,11 @@ Displays promotions such as sweepstakes, contests, and games that are not direct
 
 Displays detailed card information. Requires card ID as query parameter.
 
-**URL**: `{componentsHost}/card/?id={cardId}`
+**URL**: `{componentsHost}/card/?id={cardId}`, or `{componentsHost}/card/?offer={offerNumber}&origin={tab}` to open one offer from a deep link (see [Deep links](#deep-links-one-offer-or-the-map-at-a-position))
 
 **Component-specific notes**:
 
-- Include the required `id` query parameter
+- Include the required `id` query parameter (or `offer` and `origin`)
 - Do not use `sizeToContent` if rendering inside a fixed-size modal
 - Handle `navigation.open` on this iframe as well: a card's face links out through it (for example a "go to store" button), and the card is usually loaded in a second, modal `BridgedIframe` that needs the same handlers as the first
 
@@ -406,6 +406,126 @@ type MapComponentConfig = {
   };
 };
 ```
+
+## Deep links: one offer, or the map at a position
+
+A link to your page can open one specific challenge or reward, or the map at a
+given place, for example from a newsletter or a social post. The link points at
+your own page, the one that embeds the components; your page reads the
+parameters and passes them to the component, which cannot read your page's URL
+itself (it runs in an iframe on another origin).
+
+### One offer
+
+The link carries only the offer's number; the Card component looks the offer up
+and decides what to show.
+
+**The number is the offer's id in the Lab.** It is the last part of the offer's
+URL there: `thelab.smartmediatech.io/offers/6029` is offer `6029`.
+
+**The link points at your own page**, the one that embeds the components, with
+an `offer` query parameter, on the tab where the offer belongs:
+
+```
+https://www.example.com/rewards?offer=6029
+```
+
+In this app the pages are hash routes, so either form works:
+`https://<viewer>/#/challenges?offer=6029` or `https://<viewer>/?offer=6029#/challenges`.
+
+The card cannot read your page's URL (it runs in an iframe on another origin),
+so your page passes the number in. What your page does:
+
+1. **Read the parameter on load.** If `offer` is present, open your card modal
+   with the Card component and the number, URL-encoded, plus the tab the user is
+   on as `origin`:
+
+   ```
+   {componentsHost}/card/?offer=6029&origin=rewards
+   ```
+
+2. **Handle the card's `navigation.go` requests** on the modal's iframe, as you
+   already do for cards opened from the list:
+   - `feature: "reward"` with a `focus`: swap the modal to the Reward component
+     (`{componentsHost}/reward/?id=<focus>&origin=<tab>`).
+   - `feature: "engaged"` with a `focus`: show that card in the modal.
+   - `feature: "<origin>"`, your list page: close the modal. The user is back on
+     the list. The card asks for this when there is nothing to show.
+   - Anything else (a face's share or send action, the scanner, the map):
+     handle it as you do for cards opened from the list; it does not close the
+     modal.
+
+3. **Keep the parameter through your login.** The card needs a signed-in user.
+   If a logged-out visitor opens the link, carry `offer` (and the tab) through
+   your sign-in and return to the link afterwards; a redirect that drops the
+   query loses the offer.
+
+4. **Optionally remove `offer` from the address bar** once the modal is open, so
+   a refresh does not open it again.
+
+What the card does with the number:
+
+| The offer is | The card |
+| --- | --- |
+| a reward | sends `navigation.go` with `feature: "reward"`: your page shows the reward |
+| a challenge the user already has | shows the user's challenge |
+| a challenge the user can start | starts it and shows it, as a click on it in the list would |
+| locked for this user, expired, not started yet, or unknown | sends `navigation.go` with `feature: <origin>`: your page closes the modal |
+
+### The map at a position
+
+The map opens at a position given by three parameters:
+
+| Parameter | Value | Notes |
+| --- | --- | --- |
+| `lat` | latitude, -90 to 90 | used only together with `lon` |
+| `lon` | longitude, -180 to 180 | `lon`, not `long`; used only together with `lat` |
+| `zoom` | 0 to 22, optional | without it the map uses its usual zoom |
+
+**The link points at your own page** with these as query parameters, for example:
+
+```
+https://www.example.com/map?lat=38.1157&lon=13.3614&zoom=15
+```
+
+In this app: `https://<viewer>/#/map?lat=38.1157&lon=13.3614&zoom=15` (or the
+parameters in the page's own query, before the `#`).
+
+What your page does:
+
+1. **Read `lat`, `lon` and `zoom` from its URL on load.** Ignore values out of
+   range, and `lat` or `lon` alone.
+2. **Put them in the map iframe's URL, in a query inside the hash**, after
+   `config_url`:
+
+   ```
+   {componentsHost}/map/?config_url=map-config.<fqdn>.json#/?lat=38.1157&lon=13.3614&zoom=15
+   ```
+
+   The map reads its position from the part after the `?` in the hash. A bare
+   `#lat=…` is not read.
+3. **Keep the parameters through your login**, as for an offer.
+
+What the map does: it opens centred there, at that zoom, and stays there; it
+does not move to the user's location. The user's own location dot still shows.
+
+### In this app
+
+At startup, deep-link parameters (`offer`, `lat`, `lon`, `zoom`) in the page's
+own query move into the hash route's query (`src/deepLink/deepLink.ts`).
+
+- **Offer**: `useCardModal` (`src/components/useCardModal.ts`), which the
+  Discover, Rewards, Challenges and Giveaways pages use, reads it with
+  `useOfferDeepLink`, opens the card modal once and removes it.
+  `cardModalRequest` in `src/components/CardModal.tsx` decides what a request
+  from the modal does (another view, close, or neither).
+- **Map**: the map page (`src/pages/Map.tsx`) reads the position when it
+  opens and passes it in the map iframe's hash query. It then becomes the map
+  settings panel's starting values, so changes made in the panel apply after it.
+- **Login**: `AppLayout` remembers the deep link (the page and its offer or
+  position) when it sends a logged-out visitor to the login page, and the `/`
+  route returns there after any sign-in, including Google and SMT, which leave
+  the page.
 
 ## Content the components read
 
@@ -762,24 +882,38 @@ onNavigation?: (
 - **Return navigation object**: Approves and potentially modifies the navigation
 - **Throw error**: Rejects the navigation request
 
-**Example** (`src/pages/Discover.tsx`):
+**Example** (`src/pages/Rewards.tsx`): the page renders its list and the
+modal; `useCardModal` (`src/components/useCardModal.ts`) holds what the modal
+shows and handles both iframes' `navigation.go` requests.
+
+```tsx
+export const Rewards = () => {
+  const { onNavigation, modal } = useCardModal("rewards");
+  return (
+    <>
+      <BridgedIframe
+        src={`${componentsHost}/rewards/?lang=en`}
+        className="w-full h-full"
+        onNavigation={onNavigation}
+        sizeToContent
+      />
+      {modal && <CardModal {...modal} />}
+    </>
+  );
+};
+```
+
+The list's handler, at its core:
 
 ```typescript
-<BridgedIframe
-  src={`${componentsHost}/discover/?lang=en`}
-  className="w-full h-full"
-  onNavigation={async (feature, focus) => {
-    if (feature === "engaged" && focus) {
-      setModalFocus({ id: focus, type: "card" });
-      setShowModal(true);
-    } else if (feature === "reward" && focus) {
-      setModalFocus({ id: focus, type: "reward" });
-      setShowModal(true);
-    }
-    return undefined;
-  }}
-  sizeToContent
-/>
+async (feature, focus) => {
+  if (feature === "engaged" && focus) {
+    setView({ type: "card", id: focus });
+  } else if (feature === "reward" && focus) {
+    setView({ type: "reward", id: focus });
+  }
+  return undefined;
+}
 ```
 
 ### Component Interactions (`interaction`)

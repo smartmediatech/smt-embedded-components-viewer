@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
+import { HashRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { AppProvider } from "./context/AppContext";
 import { AppLayout } from "./components/AppLayout";
@@ -9,6 +9,19 @@ import { Discover } from "./pages/Discover";
 import { Rewards } from "./pages/Rewards";
 import { Giveaways } from "./pages/Giveaways";
 import { Map } from "./pages/Map";
+import { forgetDeepLinkAfterLogin, peekDeepLinkAfterLogin } from "./deepLink/deepLink";
+
+/**
+ * "/" goes to the rewards page, keeping its query (a deep link's `?offer=`).
+ * Every sign-in lands here, so a deep link visited while logged out continues
+ * to its page from here (see keepDeepLinkThroughLogin).
+ */
+const Home = () => {
+  const { search } = useLocation();
+  const afterLogin = peekDeepLinkAfterLogin();
+  useEffect(() => forgetDeepLinkAfterLogin(), []);
+  return <Navigate to={afterLogin ?? { pathname: "/rewards", search }} replace />;
+};
 
 function App() {
   useEffect(() => {
@@ -29,7 +42,7 @@ function App() {
             <Route path="/login" element={<AuthPage key="login" mode="login" />} />
             <Route path="/signup" element={<AuthPage key="signup" mode="signup" />} />
             <Route element={<AppLayout />}>
-              <Route path="/" element={<Navigate to="/rewards" replace />} />
+              <Route path="/" element={<Home />} />
               <Route path="/discover" element={<Discover />} />
               <Route path="/rewards" element={<Rewards />} />
               <Route path="/giveaways" element={<Giveaways />} />

@@ -1,9 +1,18 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { keepDeepLinkThroughLogin } from "../deepLink/deepLink";
 import { AppHeader } from "./AppHeader";
 
 export const AppLayout = () => {
   const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
+
+  // The redirect to /login drops the route and its query: keep a deep link
+  // (an offer, or a map position) so it opens after login.
+  useEffect(() => {
+    if (!loading && !isAuthenticated) keepDeepLinkThroughLogin(location);
+  }, [loading, isAuthenticated, location]);
 
   if (loading) {
     return (

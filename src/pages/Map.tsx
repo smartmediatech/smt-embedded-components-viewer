@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import {
   BridgedIframe,
   BridgedIframeHandle,
@@ -7,6 +8,7 @@ import {
 import { ComponentModal } from "../components/ComponentModal";
 import { TENANTS, useApp } from "../context/AppContext";
 import { useA11yLabels } from "../i18n/a11yLabels";
+import { mapPositionQuery, readMapPosition } from "../deepLink/deepLink";
 
 type ModalType = "card" | "reward" | "wearable";
 
@@ -33,6 +35,7 @@ export const Map = ({ variant = "legacy" }: { variant?: "legacy" | "new" }) => {
     appendUrlParams,
     bootMode,
     smartComponentsHost,
+    setMapQueryParams,
   } = useApp();
   const { labels } = useA11yLabels();
   // What the modal over the map shows: the picked-up SMT's card, or wherever
@@ -68,20 +71,41 @@ export const Map = ({ variant = "legacy" }: { variant?: "legacy" | "new" }) => {
     [setMapIframeHandle],
   );
 
+  const isNew = variant === "new";
+
+  // A deep link to a position on the legacy map (#/map?lat=…&lon=…&zoom=…):
+  // read when the page opens, then handed to the settings panel's values, so
+  // the panel's changes apply after it. The first iframe already opens there.
+  const location = useLocation();
+  const [linkPosition] = useState(() => (isNew ? undefined : readMapPosition(location.search)));
+  const [linkApplied, setLinkApplied] = useState(!linkPosition);
+  useEffect(() => {
+    if (!linkPosition) return;
+    setMapQueryParams(linkPosition);
+    setLinkApplied(true);
+  }, [linkPosition, setMapQueryParams]);
+  const position = linkApplied ? mapQueryParams : linkPosition!;
+
   // The legacy map reads its tenant from a config file next to it, defaulting to
   // ./map-config.json, which a host can only have one of. config_url picks the
   // tenant's own map-config.<fqdn>.json instead, so one map serves every tenant.
   // A bare file name, not "./…": the map does not URL-decode the value, and
   // URLSearchParams would send the slash as %2F.
   const fqdn = TENANTS[tenant]?.fqdn;
-  // The new map reads its tenant from ?fqdn= like the other components.
-  const isNew = variant === "new";
-  const src = appendUrlParams(isNew ? `${smartComponentsHost}/map-v2/` : `${legacyComponentsHost}/map/`, {
-    ...(isNew ? { fqdn } : { config_url: fqdn ? `map-config.${fqdn}.json` : undefined }),
-    lat: mapQueryParams.lat != null ? String(mapQueryParams.lat) : undefined,
-    lon: mapQueryParams.lon != null ? String(mapQueryParams.lon) : undefined,
-    zoom: mapQueryParams.zoom != null ? String(mapQueryParams.zoom) : undefined,
-  });
+  // The new map reads its tenant from ?fqdn= like the other components, and
+  // its position from the query. The legacy map gets its position in a query
+  // inside the URL hash (#/?lat=…&lon=…&zoom=…), the form documented for it.
+  const positionQuery = mapPositionQuery(position);
+  const src = isNew
+    ? appendUrlParams(`${smartComponentsHost}/map-v2/`, {
+        fqdn,
+        lat: position.lat != null ? String(position.lat) : undefined,
+        lon: position.lon != null ? String(position.lon) : undefined,
+        zoom: position.zoom != null ? String(position.zoom) : undefined,
+      })
+    : appendUrlParams(`${legacyComponentsHost}/map/`, {
+        config_url: fqdn ? `map-config.${fqdn}.json` : undefined,
+      }) + (positionQuery ? `#/?${positionQuery}` : "");
   useEffect(() => {
     setCurrentIframeUrl(src);
     return () => setCurrentIframeUrl(null);

@@ -33,6 +33,11 @@ loadViewerConfig()
       window.history.replaceState(null, '', window.location.pathname + '#/');
     }
 
+    // Deep-link parameters (offer, lat, lon, zoom) in the page's own query
+    // move into the hash route's, where the pages look for them.
+    const { moveDeepLinkParamsToRoute } = await import('./deepLink/deepLink');
+    moveDeepLinkParamsToRoute();
+
     const { default: App } = await import('./App');
     root.render(<App />);
   })
