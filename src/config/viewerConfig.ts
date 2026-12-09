@@ -3,7 +3,7 @@
  *
  * Nothing customer-specific lives in this repo's source. Demo tenants, the
  * auth backend, the OneTrust domain id and the map theme all come from
- * `public/config.json`, which is gitignored and injected at deploy time.
+ * `public/config.json`, which each client's branch commits and the deploy ships.
  * `public/config.example.json` is committed so a fresh clone runs immediately
  * against the SMT demo defaults.
  */
@@ -202,7 +202,7 @@ async function fetchConfig(url: string): Promise<ViewerConfig | null> {
 /**
  * Loads `config.json`, falling back to the committed example so that cloning
  * the repo and running `yarn dev` works with no setup. A deployment always
- * injects a real `config.json` into `dist/` before upload.
+ * ships the ref's committed `public/config.json` (the workflow fails without one).
  */
 export async function loadViewerConfig(): Promise<ViewerConfig> {
   const config =

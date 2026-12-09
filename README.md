@@ -19,6 +19,26 @@ A hosted build of this app runs at
 **https://demo.smartmedialabs.io/embedded-smtembed/** against a neutral SMT demo
 tenant (Challenges, Rewards, Giveaways, Discover). Ask SMT for a demo login.
 
+## Deploying
+
+Actions → **deploy** → Run workflow with a **client** (folder and subdomain label, e.g. `smtembed`,
+`fanfair`), an **env** (`alpha`, `beta`, `live`) and a **ref** (branch, tag or sha; custom clients
+build from their branch, e.g. `eagles` for fanfair). The build goes to
+`s3://embedded-viewer-<env>/<client>/` and is served at `https://<client>.<env>.ev.smtwallet.app/`
+(live: `https://<client>.ev.smtwallet.app/`) and on the client's custom domain, if it has one
+(e.g. `fanfair.live`).
+
+- Hashed bundles are cached for a year; `index.html`, the bridge and `version.json` (client, ref,
+  sha, run) are uploaded `no-cache`, so every host picks up a deploy at once. Files from previous
+  builds are kept for 7 days (so tabs opened before a deploy can still load their chunks), then
+  pruned by a later deploy.
+- **`config.json` comes from the ref.** The client's branch commits `public/config.json` (shape:
+  `public/config.example.json`); the deploy uploads it `no-cache` and fails if the ref has none.
+  Don't commit one on `main`.
+- A new client on the generic host needs nothing but a branch with its `config.json` and a
+  deploy. A custom domain or a live client embedded on its own site needs infra changes
+  (terraform-live `web3`).
+
 ## Prerequisites
 
 The **`smt-base-bridge.min.js`** library must be loaded in your HTML to enable communication between the container app and the embedded components.
@@ -108,8 +128,9 @@ id and the map theme all come from a runtime `public/config.json`:
 
 - `public/config.example.json` is committed as a **template containing
   placeholders**, not working values.
-- `public/config.json` is gitignored — create it from the example and put your own
-  values in it.
+- `public/config.json` holds the real values. Locally, create it from the example
+  and don't commit it on `main`; a client's branch commits its own, and that's
+  what gets deployed (see [Deploying](#deploying)).
 
 ```bash
 cp public/config.example.json public/config.json
