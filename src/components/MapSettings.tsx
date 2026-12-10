@@ -30,6 +30,17 @@ export const MapSettings = () => {
     mapQueryParams.zoom != null ? String(mapQueryParams.zoom) : "",
   );
 
+  // The position can change while the panel is open (a deep link to another
+  // position, Back/Forward): show the new one, so Apply and Go to location
+  // don't send the old. Edits survive any other render.
+  const [shownParams, setShownParams] = useState(mapQueryParams);
+  if (shownParams !== mapQueryParams) {
+    setShownParams(mapQueryParams);
+    setLat(mapQueryParams.lat != null ? String(mapQueryParams.lat) : "");
+    setLon(mapQueryParams.lon != null ? String(mapQueryParams.lon) : "");
+    setZoom(mapQueryParams.zoom != null ? String(mapQueryParams.zoom) : "");
+  }
+
   const handleApplyQueryParams = useCallback(() => {
     const parsedLat = parseFloat(lat);
     const parsedLon = parseFloat(lon);

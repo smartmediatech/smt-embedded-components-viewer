@@ -177,6 +177,18 @@ test.describe("the legacy map at a position", () => {
     await expect.poll(() => legacyMapSrc(page)).toMatch(/#\/\?lat=38\.1&lon=13\.3&zoom=12$/);
   });
 
+  test("the open settings panel shows a position the route changes to", async ({ page }) => {
+    await page.goto("#/map?lat=38.1&lon=13.3&zoom=12");
+    await page.getByRole("button", { name: "Map settings" }).click();
+    const lat = page.getByRole("textbox", { name: "lat", exact: true });
+    await expect(lat).toHaveValue("38.1");
+    await page.evaluate(() => {
+      window.location.hash = "#/map?lat=-33.9&lon=151.2&zoom=15";
+    });
+    await expect(lat).toHaveValue("-33.9");
+    await expect(page.getByRole("textbox", { name: "zoom", exact: true })).toHaveValue("15");
+  });
+
   test("a position in the route's query goes into the map's hash query", async ({ page }) => {
     await page.goto("#/map?lat=38.1157&lon=13.3614&zoom=15");
     await expect.poll(() => legacyMapSrc(page)).toMatch(
