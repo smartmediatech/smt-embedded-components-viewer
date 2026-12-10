@@ -132,7 +132,51 @@ test("a logged-out visit opens the offer after login", async ({ page }) => {
   await expect(page).toHaveURL(/\/#\/giveaways$/);
 });
 
+/** Signs out, visits `deepLink`, which lands on #/login, then signs back in and ends on "/". */
+async function throughLogin(page: Page, deepLink: string) {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: "", contentType: "text/css" }));
+  await page.goto("#/discover");
+  await expect(page).toHaveURL(/#\/discover/);
+  const session = await page.evaluate(() => {
+    const saved = JSON.stringify(localStorage);
+    localStorage.clear();
+    return saved;
+  });
+  await page.goto("about:blank");
+  await page.goto(deepLink);
+  await expect(page).toHaveURL(/#\/login$/);
+  await page.evaluate((saved) => {
+    for (const [key, value] of Object.entries(JSON.parse(saved) as Record<string, string>)) localStorage.setItem(key, value);
+  }, session);
+  await page.goto("about:blank");
+  await page.goto("/#/");
+}
+
+test("deep links with a trailing slash survive login", async ({ page }) => {
+  await throughLogin(page, "/#/challenges/?offer=6029");
+  await expect(page.locator(MODAL)).toBeVisible();
+  expect(await modalSrc(page)).toMatch(/offer=6029&origin=challenges/);
+  await expect(page).toHaveURL(/\/#\/challenges$/);
+
+  await throughLogin(page, "/#/map/?lat=38.1&lon=13.3");
+  await expect(page).toHaveURL(/\/#\/map\?lat=38\.1&lon=13\.3$/);
+  await expect.poll(() => legacyMapSrc(page)).toMatch(/#\/\?lat=38\.1&lon=13\.3$/);
+});
+
 test.describe("the legacy map at a position", () => {
+  test("another position while the map is open, and Back, move the map", async ({ page }) => {
+    await page.goto("#/map?lat=38.1&lon=13.3&zoom=12");
+    await expect.poll(() => legacyMapSrc(page)).toMatch(/#\/\?lat=38\.1&lon=13\.3&zoom=12$/);
+    await page.evaluate(() => {
+      window.location.hash = "#/map?lat=-33.9&lon=151.2&zoom=15";
+    });
+    await expect.poll(() => legacyMapSrc(page)).toMatch(/#\/\?lat=-33\.9&lon=151\.2&zoom=15$/);
+    // history.back(), not page.goBack(): a hash change fires no "load" for it to wait on.
+    await page.evaluate(() => window.history.back());
+    await expect(page).toHaveURL(/#\/map\?lat=38\.1&lon=13\.3&zoom=12$/);
+    await expect.poll(() => legacyMapSrc(page)).toMatch(/#\/\?lat=38\.1&lon=13\.3&zoom=12$/);
+  });
+
   test("a position in the route's query goes into the map's hash query", async ({ page }) => {
     await page.goto("#/map?lat=38.1157&lon=13.3614&zoom=15");
     await expect.poll(() => legacyMapSrc(page)).toMatch(

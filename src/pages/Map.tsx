@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
   BridgedIframe,
@@ -74,17 +74,27 @@ export const Map = ({ variant = "legacy" }: { variant?: "legacy" | "new" }) => {
   const isNew = variant === "new";
 
   // A deep link to a position on the legacy map (#/map?lat=…&lon=…&zoom=…):
-  // read when the page opens, then handed to the settings panel's values, so
-  // the panel's changes apply after it. The first iframe already opens there.
+  // read whenever the route's query changes (a first visit, another deep link
+  // while the map is open, Back/Forward), then handed to the settings panel's
+  // values, so the panel's changes apply after it. Until then the iframe
+  // already opens at the route's position.
   const location = useLocation();
-  const [linkPosition] = useState(() => (isNew ? undefined : readMapPosition(location.search)));
-  const [linkApplied, setLinkApplied] = useState(!linkPosition);
+  const routePosition = useMemo(
+    () => (isNew ? undefined : readMapPosition(location.search)),
+    [isNew, location.search],
+  );
+  // The route query whose position is in the panel's values.
+  const [appliedSearch, setAppliedSearch] = useState<string>();
   useEffect(() => {
-    if (!linkPosition) return;
-    setMapQueryParams(linkPosition);
-    setLinkApplied(true);
-  }, [linkPosition, setMapQueryParams]);
-  const position = linkApplied ? mapQueryParams : linkPosition!;
+    if (!routePosition) {
+      setAppliedSearch(undefined);
+      return;
+    }
+    setMapQueryParams(routePosition);
+    setAppliedSearch(location.search);
+  }, [routePosition, location.search, setMapQueryParams]);
+  const position =
+    routePosition && appliedSearch !== location.search ? routePosition : mapQueryParams;
 
   // The legacy map reads its tenant from a config file next to it, defaulting to
   // ./map-config.json, which a host can only have one of. config_url picks the
@@ -150,6 +160,9 @@ export const Map = ({ variant = "legacy" }: { variant?: "legacy" | "new" }) => {
   return (
     <>
       <BridgedIframe
+        // A new iframe for a new src: changing the src of a loaded iframe adds
+        // a history entry inside it, so Back would move the map, not the route.
+        key={src}
         ref={handleRef}
         src={src}
         className="w-full h-full rounded-lg shadow-lg border-0 grow"

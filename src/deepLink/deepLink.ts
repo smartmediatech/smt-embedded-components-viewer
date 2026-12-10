@@ -127,7 +127,9 @@ type PendingDeepLink = { pathname: string; search: string };
 
 /** The deep link a route is, if any: an offer on a list page, or a position on the map. */
 function deepLinkOf(pathname: string, routeSearch: string): PendingDeepLink | null {
-  const path = pathname === "/" ? "/rewards" : pathname;
+  // React Router also matches a page with a trailing slash (#/challenges/).
+  const trimmed = pathname.replace(/\/+$/, "") || "/";
+  const path = trimmed === "/" ? "/rewards" : trimmed;
   const offer = readOffer(routeSearch);
   if (offer && hostsCardModal(path)) {
     return { pathname: path, search: `?${new URLSearchParams({ [OFFER_PARAM]: offer })}` };
