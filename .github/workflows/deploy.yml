@@ -123,7 +123,7 @@ jobs:
             | sort | comm -23 - /tmp/current > /tmp/stale || true
           if [ ! -s /tmp/stale ]; then echo "nothing to prune"; exit 0; fi
           while read -r f; do
-            aws s3 rm "$DEST/$f" --no-progress
+            aws s3 rm "$DEST/$f" --only-show-errors
           done < /tmp/stale
 
       # Not needed for freshness (unhashed files are no-cache, bundles are hashed), so custom-domain
