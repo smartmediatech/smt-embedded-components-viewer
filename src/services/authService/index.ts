@@ -9,7 +9,7 @@ import {
 import type { FinishedSession } from "./redirectSignIn";
 import checkJwtToken from "./checkJwtExpiration";
 import { SessionEndedError, StaleSessionError } from "./errors";
-import { getActiveAppId, getActiveTenantKey, getViewerConfig, setActiveTenant } from "../../config/viewerConfig";
+import { getActiveApiBaseUrl, getActiveAppId, getActiveTenantKey, getViewerConfig, setActiveTenant } from "../../config/viewerConfig";
 
 /**
  * Backend and app id come from the runtime config so no customer identifier
@@ -17,7 +17,7 @@ import { getActiveAppId, getActiveTenantKey, getViewerConfig, setActiveTenant } 
  * the config resolves before the first render, but module evaluation can
  * happen earlier.
  */
-const apiBaseUrl = () => getViewerConfig().auth.apiBaseUrl;
+const apiBaseUrl = () => getActiveApiBaseUrl();
 // Per-tenant: the id must match the publisher config the components load.
 const appId = () => getActiveAppId();
 

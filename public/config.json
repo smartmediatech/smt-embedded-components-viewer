@@ -5,6 +5,7 @@
       "label": "EAGLES Test",
       "fqdn": "smt.theeaglestest",
       "appId": "0b89625a-bb80-460d-9950-6acaa4871c4a",
+      "apiBaseUrl": "https://b.smartmedialabs.io",
       "smartComponentsHost": "https://embedded.smartmedialabs.io/tickets-sandbox.beta/components",
       "legacyComponentsHost": "https://embedded.smartmedialabs.io/tickets-sandbox.beta/components",
       "signup": {
@@ -24,6 +25,7 @@
       "label": "EAGLES Dev",
       "fqdn": "dev.smt.testrunner",
       "appId": "e48399bb-e949-44df-81e8-3daba1f83568",
+      "apiBaseUrl": "https://api.dev.smartmedialabs.io",
       "smartComponentsHost": "https://embedded.smartmedialabs.io/tickets-sandbox.beta/components",
       "legacyComponentsHost": "https://embedded.smartmedialabs.io/tickets-sandbox.beta/components"
     }

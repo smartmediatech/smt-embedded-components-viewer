@@ -170,6 +170,10 @@ Notes on the individual keys:
   configure several. It must also match the app id in the publisher config SMT
   publishes for your `fqdn` — a mismatch is rejected by the platform and surfaces
   as component failures rather than a login error.
+- **`apiBaseUrl` can also be set per tenant**, overriding `auth.apiBaseUrl`, so
+  tenants on different platforms (dev and production) can sit side by side. It
+  must be the platform that issues the tenant's tokens: the SMT login (`oidc`)
+  issues production tokens, so a tenant that uses it needs the production API.
 - **`mapTheme` is required even if you do not embed the map.** It is read without a
   fallback, so removing the key stops the whole app from starting. Leave it as-is
   unless you are using the map.
