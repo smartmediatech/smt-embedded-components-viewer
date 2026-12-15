@@ -8,11 +8,14 @@ import { Challenges } from "./pages/Challenges";
 import { Discover } from "./pages/Discover";
 import { Rewards } from "./pages/Rewards";
 import { Giveaways } from "./pages/Giveaways";
+import { Marketplace } from "./pages/Marketplace";
+import { Collection } from "./pages/Collection";
+import { Profile } from "./pages/Profile";
 import { Map } from "./pages/Map";
 import { forgetDeepLinkAfterLogin, peekDeepLinkAfterLogin } from "./deepLink/deepLink";
 
 /**
- * "/" goes to the rewards page, keeping its query (a deep link's `?offer=`).
+ * "/" goes to the discover page, keeping its query (a deep link's `?offer=`).
  * Every sign-in lands here, so a deep link visited while logged out continues
  * to its page from here (see keepDeepLinkThroughLogin).
  */
@@ -20,7 +23,7 @@ const Home = () => {
   const { search } = useLocation();
   const afterLogin = peekDeepLinkAfterLogin();
   useEffect(() => forgetDeepLinkAfterLogin(), []);
-  return <Navigate to={afterLogin ?? { pathname: "/rewards", search }} replace />;
+  return <Navigate to={afterLogin ?? { pathname: "/discover", search }} replace />;
 };
 
 function App() {
@@ -47,6 +50,9 @@ function App() {
               <Route path="/rewards" element={<Rewards />} />
               <Route path="/giveaways" element={<Giveaways />} />
               <Route path="/challenges" element={<Challenges />} />
+              <Route path="/marketplace" element={<Marketplace />} />
+              <Route path="/collection" element={<Collection />} />
+              <Route path="/profile" element={<Profile />} />
               {/* key: switching maps starts fresh, without the other map's open dialog */}
               <Route path="/map" element={<Map key="legacy" />} />
               <Route path="/map-new" element={<Map key="new" variant="new" />} />

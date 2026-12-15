@@ -50,6 +50,15 @@ export interface ViewerTenant {
    * Falls back to the global `auth.appId` when omitted.
    */
   appId?: string;
+  /**
+   * Platform API this tenant signs in and loads the user against, e.g.
+   * `https://api.dev.smartmedialabs.io` for a dev tenant next to a production
+   * one. It must be the platform that issues this tenant's tokens: an SMT login
+   * (`oidc`) issues production tokens, which the dev platform rejects.
+   *
+   * Falls back to the global `auth.apiBaseUrl` when omitted.
+   */
+  apiBaseUrl?: string;
   smartComponentsHost: string;
   legacyComponentsHost: string;
   disabled?: boolean;
@@ -175,6 +184,11 @@ export function getActiveTenant(): ViewerTenant {
 /** The URL Google and the SMT login return to. */
 export function getRedirectUri(): string {
   return getViewerConfig().auth.redirectUri ?? window.location.origin + window.location.pathname;
+}
+
+/** Platform API for the selected tenant, falling back to the global one. */
+export function getActiveApiBaseUrl(): string {
+  return getActiveTenant()?.apiBaseUrl ?? getViewerConfig().auth.apiBaseUrl;
 }
 
 /**

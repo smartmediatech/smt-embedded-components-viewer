@@ -1,0 +1,64 @@
+{
+  "defaultTenant": "eaglesTest2",
+  "tenants": {
+    "eaglesTest": {
+      "label": "EAGLES Test",
+      "fqdn": "smt.theeaglestest",
+      "appId": "0b89625a-bb80-460d-9950-6acaa4871c4a",
+      "apiBaseUrl": "https://b.smartmedialabs.io",
+      "smartComponentsHost": "https://embedded.smartmedialabs.io/tickets-sandbox.beta/components",
+      "legacyComponentsHost": "https://embedded.smartmedialabs.io/tickets-sandbox.beta/components",
+      "signup": {
+        "userApiUrl": "https://cpl-dev-b.smartmedialabs.io/user",
+        "version": "v1",
+        "language": "en",
+        "policies": {
+          "platform_terms": "https://www.smartmediatech.io/legal/en/terms",
+          "platform_privacy": "https://www.smartmediatech.io/legal/en/privacy-policy"
+        }
+      },
+      "oidc": {
+        "issuer": "https://i.smartmedialabs.io/v1/idp/0b89625a-bb80-460d-9950-6acaa4871c4a"
+      }
+    },
+    "eaglesTest2": {
+      "label": "EAGLES Dev",
+      "fqdn": "dev.smt.testrunner",
+      "appId": "e48399bb-e949-44df-81e8-3daba1f83568",
+      "apiBaseUrl": "https://api.dev.smartmedialabs.io",
+      "smartComponentsHost": "https://embedded.smartmedialabs.io/tickets-sandbox.beta/components",
+      "legacyComponentsHost": "https://embedded.smartmedialabs.io/tickets-sandbox.beta/components"
+    }
+  },
+  "componentHosts": {
+    "local": "https://localhost:3001"
+  },
+  "auth": {
+    "apiBaseUrl": "https://api.dev.smartmedialabs.io",
+    "appId": "0b89625a-bb80-460d-9950-6acaa4871c4a"
+  },
+  "mapTheme": {
+    "light": {
+      "theme": {
+        "mode": "light",
+        "colors": {
+          "accent": "#0057ff",
+          "locationButtonBackground": "#0057ff",
+          "locationButtonForeground": "#ffffff",
+          "pickupRadiusFill": "#a8ddff"
+        }
+      }
+    },
+    "dark": {
+      "theme": {
+        "mode": "dark",
+        "colors": {
+          "accent": "#111827",
+          "locationButtonBackground": "#111827",
+          "locationButtonForeground": "#ffffff",
+          "pickupRadiusFill": "#4b5563"
+        }
+      }
+    }
+  }
+}

@@ -12,10 +12,18 @@ export const Discover = () => {
   const { smartComponentsHost, setCurrentIframeUrl, appendUrlParams, bootMode } = useApp();
   const iframeRef = useRef<BridgedIframeHandle>(null);
   const navigate = useNavigate();
-  // Discover links to the challenges and rewards pages.
+  // Discover links to the challenges, rewards, marketplace and collection pages.
   const onListNavigation = useCallback(
-    (feature: string) => {
-      if (feature === "challenges" || feature === "rewards") navigate(`/${feature}`);
+    (feature: string, focus?: string) => {
+      if (feature === "challenges" || feature === "rewards") {
+        navigate(`/${feature}`);
+      } else if (feature === "marketplace") {
+        navigate(focus ? `/marketplace?focusItem=${encodeURIComponent(focus)}` : "/marketplace");
+      } else if (feature === "collection") {
+        // Carry the focus through: "Open ticket" names a specific ticket, and
+        // dropping it lands the shopper on the grid they started from.
+        navigate(focus ? `/collection?focusTicket=${encodeURIComponent(focus)}` : "/collection");
+      }
     },
     [navigate],
   );
@@ -32,7 +40,7 @@ export const Discover = () => {
       <BridgedIframe
         ref={iframeRef}
         src={src}
-        className="w-full h-full rounded-lg shadow-lg border-0 grow"
+        className="w-full h-full border-0 grow"
         onNavigation={onNavigation}
         sizeToContent
         useRefreshToken={bootMode === "refresh-token"}
